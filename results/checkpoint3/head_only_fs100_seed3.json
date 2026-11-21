@@ -1,0 +1,97 @@
+{
+  "run": "head_only_fs100_seed3",
+  "method": "head_only",
+  "seed": 3,
+  "setting": "few-shot-100",
+  "config": {
+    "method": "head_only",
+    "model_name": "xlm-roberta-base",
+    "max_length": 256,
+    "learning_rate": 0.01,
+    "num_train_epochs": 3,
+    "per_device_train_batch_size": 32,
+    "per_device_eval_batch_size": 64,
+    "warmup_ratio": 0.1,
+    "weight_decay": 0.0,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "fewshot_size": 100,
+  "fewshot_sample_seed": 3,
+  "train_sentences": 14141,
+  "max_train": null,
+  "max_eval": null,
+  "tuning": false,
+  "best_epoch_en_dev": 3.0,
+  "cost": {
+    "total_params": 277458439,
+    "trainable_params": 5383,
+    "trainable_pct": 0.0019401103889292767,
+    "peak_memory_gb": 1.2733426094055176,
+    "train_time_min": 0.7204540190166729,
+    "model_footprint_gb": 1.0336208902299404,
+    "checkpoint_mb": 0.020687103271484375,
+    "device": "NVIDIA A100-SXM4-40GB",
+    "train_steps": 1326
+  },
+  "metrics": {
+    "en_dev": {
+      "precision": 0.8337903395908036,
+      "recall": 0.7874501992031873,
+      "f1": 0.8099579961069562,
+      "PER_precision": 0.9033519553072625,
+      "PER_recall": 0.8778501628664495,
+      "PER_f1": 0.8904185022026431,
+      "PER_support": 1842,
+      "ORG_precision": 0.7222222222222222,
+      "ORG_recall": 0.6495152870991797,
+      "ORG_f1": 0.6839418924224578,
+      "ORG_support": 1341,
+      "LOC_precision": 0.839541547277937,
+      "LOC_recall": 0.7974959172563963,
+      "LOC_f1": 0.8179787828029035,
+      "LOC_support": 1837
+    },
+    "en_test": {
+      "precision": 0.7952672723431228,
+      "recall": 0.7610190052567731,
+      "f1": 0.7777662981712986,
+      "PER_precision": 0.9085009733939,
+      "PER_recall": 0.8658008658008658,
+      "PER_f1": 0.8866371120962634,
+      "PER_support": 1617,
+      "ORG_precision": 0.696551724137931,
+      "ORG_recall": 0.6080674292594822,
+      "ORG_f1": 0.6493089038894245,
+      "ORG_support": 1661,
+      "LOC_precision": 0.7772675086107922,
+      "LOC_recall": 0.8117505995203836,
+      "LOC_f1": 0.7941348973607039,
+      "LOC_support": 1668
+    },
+    "sw_test": {
+      "precision": 0.663440059568131,
+      "recall": 0.7162379421221865,
+      "f1": 0.688828759180518,
+      "PER_precision": 0.618798955613577,
+      "PER_recall": 0.8033898305084746,
+      "PER_f1": 0.6991150442477875,
+      "PER_support": 1180,
+      "ORG_precision": 0.3523238380809595,
+      "ORG_recall": 0.37420382165605093,
+      "ORG_f1": 0.3629343629343629,
+      "ORG_support": 628,
+      "LOC_precision": 0.8142076502732241,
+      "LOC_recall": 0.7744282744282744,
+      "LOC_f1": 0.793819925412893,
+      "LOC_support": 1924
+    }
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "4.57.6"
+  }
+}

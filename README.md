@@ -29,6 +29,7 @@ results/
   checkpoint3/           Checkpoint 3 runs: per-run JSON, Swahili predictions, logs, summary tables
 scripts/
   run_experiments.py     experiment runner: smoke / tune / final / table / all (resumable)
+  analyze_results.py     significance tests, error analysis and figures from a results folder
   download_data.py       fetch + convert both datasets
   make_fewshot_splits.py write data/splits/*.json
   dataset_stats.py       dataset statistics table
@@ -116,6 +117,7 @@ python scripts/run_experiments.py --phase all --results-dir RESULTS_DIR    # the
 python scripts/run_experiments.py --phase tune  --methods qlora            # LR search on English dev
 python scripts/run_experiments.py --phase final --methods lora --settings zs fs100 fs1000 --seeds 1 2 3
 python scripts/run_experiments.py --phase table --methods full_ft head_only lora qlora adapters --results-dir RESULTS_DIR
+python scripts/analyze_results.py --results-dir results/checkpoint3   # bootstrap tests, error analysis, figures -> analysis/
 ```
 
 - **Settings:** `zs` = English train only; `fs100` / `fs1000` = English train plus the fixed Swahili sample of

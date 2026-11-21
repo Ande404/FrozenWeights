@@ -1,0 +1,61 @@
+method,setting,kind,PER,ORG,LOC,total
+full_ft,zs,missed,12,59,51,122
+full_ft,zs,spurious,79,229,59,367
+full_ft,zs,wrong type,16,53,12,81
+full_ft,zs,wrong boundary,52,113,120,285
+full_ft,fs100,missed,14,52,51,117
+full_ft,fs100,spurious,41,133,34,208
+full_ft,fs100,wrong type,17,32,9,58
+full_ft,fs100,wrong boundary,42,76,123,241
+full_ft,fs1000,missed,12,40,43,95
+full_ft,fs1000,spurious,19,84,23,126
+full_ft,fs1000,wrong type,11,19,10,40
+full_ft,fs1000,wrong boundary,28,57,76,161
+lora,zs,missed,15,55,42,112
+lora,zs,spurious,82,226,64,371
+lora,zs,wrong type,12,51,10,73
+lora,zs,wrong boundary,50,99,129,278
+lora,fs100,missed,12,58,44,114
+lora,fs100,spurious,46,177,42,265
+lora,fs100,wrong type,13,44,8,65
+lora,fs100,wrong boundary,41,85,134,260
+lora,fs1000,missed,14,50,39,103
+lora,fs1000,spurious,21,96,30,147
+lora,fs1000,wrong type,10,23,12,45
+lora,fs1000,wrong boundary,25,64,103,192
+qlora,zs,missed,15,57,52,123
+qlora,zs,spurious,103,238,62,403
+qlora,zs,wrong type,13,54,11,79
+qlora,zs,wrong boundary,48,115,117,279
+qlora,fs100,missed,12,61,62,135
+qlora,fs100,spurious,50,195,41,286
+qlora,fs100,wrong type,11,46,8,65
+qlora,fs100,wrong boundary,42,105,124,271
+qlora,fs1000,missed,13,48,44,105
+qlora,fs1000,spurious,24,98,33,155
+qlora,fs1000,wrong type,13,24,10,48
+qlora,fs1000,wrong boundary,30,63,103,196
+adapters,zs,missed,11,62,61,135
+adapters,zs,spurious,71,244,46,360
+adapters,zs,wrong type,10,50,9,68
+adapters,zs,wrong boundary,54,165,144,363
+adapters,fs100,missed,20,66,70,156
+adapters,fs100,spurious,37,177,38,252
+adapters,fs100,wrong type,8,43,10,61
+adapters,fs100,wrong boundary,38,136,140,314
+adapters,fs1000,missed,15,48,50,113
+adapters,fs1000,spurious,21,88,27,136
+adapters,fs1000,wrong type,11,24,13,47
+adapters,fs1000,wrong boundary,32,72,128,233
+head_only,zs,missed,30,154,113,297
+head_only,zs,spurious,521,290,240,1051
+head_only,zs,wrong type,67,43,60,169
+head_only,zs,wrong boundary,311,172,248,731
+head_only,fs100,missed,49,217,168,433
+head_only,fs100,spurious,185,240,80,505
+head_only,fs100,wrong type,56,52,42,150
+head_only,fs100,wrong boundary,311,134,205,649
+head_only,fs1000,missed,76,207,131,414
+head_only,fs1000,spurious,71,151,42,264
+head_only,fs1000,wrong type,33,38,30,101
+head_only,fs1000,wrong boundary,203,129,210,542

@@ -1,0 +1,16 @@
+method,setting,untagged span,ORG wrong boundary,gold LOC,gold PER,total
+full_ft,zs,229,65,77,24,394
+full_ft,fs100,133,60,40,8,241
+full_ft,fs1000,84,51,22,3,160
+lora,zs,226,65,60,24,375
+lora,fs100,177,62,53,15,306
+lora,fs1000,96,54,25,8,183
+qlora,zs,238,65,79,25,406
+qlora,fs100,195,70,63,17,346
+qlora,fs1000,98,55,26,6,185
+adapters,zs,244,120,69,26,459
+adapters,fs100,177,106,51,22,356
+adapters,fs1000,88,64,24,8,184
+head_only,zs,290,131,74,10,505
+head_only,fs100,240,94,82,9,425
+head_only,fs1000,151,97,60,11,319

@@ -227,3 +227,5 @@ data/processed/
 # Model checkpoints and trainer state (large); small metric JSONs live in results/
 outputs/
 .DS_Store
+# run logs inside results/ are part of the record
+!results/**/*.log
