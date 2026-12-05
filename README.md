@@ -4,7 +4,7 @@ Parameter-efficient fine-tuning (PEFT) for **zero-shot cross-lingual NER**: trai
 (CoNLL-2003), evaluate on Swahili (MasakhaNER 2.0), and compare full fine-tuning, head-only, LoRA,
 QLoRA, adapters and prompt tuning on both F1 and cost.
 
-Andrew Luwaga · Brindha Sivakumar — UM-Dearborn NLP course project, Fall 2026.
+Andrew Luwaga · Brindha Sivakumar, Fall 2026.
 
 ## Research questions
 
