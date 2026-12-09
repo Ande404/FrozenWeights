@@ -9,43 +9,43 @@ full_ft,Twitter,6.0,4.0,5.3
 full_ft,Serikali,4.7,0.7,0.0
 full_ft,Seneti,4.0,3.7,0.0
 full_ft,Wizara,4.0,5.0,0.0
+full_ft,Electoral College,3.0,2.0,2.0
 full_ft,Messenger,3.0,3.0,2.7
 full_ft,Ofisi,3.0,0.7,0.0
-full_ft,Electoral College,3.0,2.0,2.0
 full_ft,Kanisa Katoliki,2.7,1.3,2.0
 full_ft,Wademokrat,2.7,0.0,0.0
 full_ft,Warepublikan,2.7,0.3,0.7
-full_ft,Wizara ya Afya,2.3,1.7,0.0
 full_ft,Polisi,2.3,0.3,0.0
-full_ft,Baraza la Mawaziri,2.0,0.7,0.0
+full_ft,Wizara ya Afya,2.3,1.7,0.0
 full_ft,Astrazeneca,2.0,1.3,1.7
+full_ft,Baraza la Mawaziri,2.0,0.7,0.0
+full_ft,COVID,2.0,0.0,0.0
+full_ft,Chama,2.0,0.0,0.3
 full_ft,Facebook,2.0,2.0,2.0
 full_ft,IGP,2.0,2.0,1.7
-full_ft,Tume,2.0,0.0,0.0
 full_ft,Mambo,2.0,0.7,0.0
-full_ft,COVID,2.0,0.0,0.0
 lora,Baraza la Seneti,13.7,10.0,3.3
 lora,Baraza la Wawakilishi,9.7,6.7,1.7
 lora,WhatsApp,7.7,8.7,5.0
 lora,Bunge,7.3,6.3,1.0
-lora,Warepublican,6.3,5.0,5.0
 lora,Twitter,6.3,7.7,5.0
+lora,Warepublican,6.3,5.0,5.0
 lora,COVID,5.3,3.7,0.0
 lora,Seneti,5.0,4.3,2.0
 lora,Ofisi,3.3,2.3,0.3
-lora,Wademokrat,2.7,0.3,0.0
-lora,Serikali,2.7,2.3,0.0
-lora,Messenger,2.7,3.0,2.7
 lora,Corona,2.7,1.3,0.3
+lora,Messenger,2.7,3.0,2.7
+lora,Serikali,2.7,2.3,0.0
+lora,Wademokrat,2.7,0.3,0.0
+lora,Baraza,2.3,6.3,4.0
 lora,Kanisa Katoliki,2.3,3.0,2.3
 lora,Warepublikan,2.3,1.3,0.7
 lora,Wizara ya Afya,2.3,1.3,0.7
-lora,Baraza,2.3,6.3,4.0
 lora,wizara,2.3,0.7,0.0
-lora,Baraza la Mawaziri,2.0,0.7,0.0
-lora,Astrazeneca,2.0,1.3,1.7
 lora,AstraZeneca,2.0,1.7,2.7
+lora,Astrazeneca,2.0,1.3,1.7
+lora,Baraza la Mawaziri,2.0,0.7,0.0
 lora,Facebook,2.0,2.0,2.0
-lora,Youtube,2.0,2.0,2.0
 lora,IGP,2.0,2.0,0.7
-lora,Wizara,1.7,8.3,0.7
+lora,Youtube,2.0,2.0,2.0
+lora,Electoral College,1.7,1.7,2.0

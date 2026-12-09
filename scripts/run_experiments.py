@@ -49,13 +49,15 @@ TUNE_GRID = {  # grids from the comments in configs/*.yaml; head_only extended w
     "adapters": [1e-4, 5e-4, 1e-3],
 }
 TIE_MARGIN = 0.2  # English-dev F1 points: within this of the best, keep the config default
-SMOKE_N = 500
+SMOKE_N = 500  # English training sentences per smoke-test run
 
+# Tokenized datasets, reused across runs in one process so each split is tokenized only once.
 _DATA_CACHE: dict = {}
 
 
 # ----------------------------------------------------------------------------- paths / helpers
 def default_roots() -> tuple[Path, Path]:
+    """(checkpoint folder, results folder): on Google Drive when it is mounted in Colab, else in the repo."""
     drive = Path("/content/drive/MyDrive/FrozenWeights")
     if drive.parent.exists():  # Colab with Drive mounted
         return drive / "outputs", drive / "results" / "checkpoint1"
@@ -63,20 +65,24 @@ def default_roots() -> tuple[Path, Path]:
 
 
 def load_cfg(method: str) -> dict:
+    """Read configs/<method>.yaml (hyperparameters shared by every run of that method)."""
     import yaml
 
     return yaml.safe_load(open(REPO / "configs" / f"{method}.yaml"))
 
 
 def same_lr(a: float, b: float) -> bool:
+    """Compare learning rates read back from JSON without float round-off problems."""
     return math.isclose(float(a), float(b), rel_tol=1e-9)
 
 
 def dev_f1(rec: dict) -> float:
+    """English-dev F1 in points: the only score used to choose learning rates and epochs."""
     return 100 * rec["metrics"]["en_dev"]["f1"]
 
 
 def tune_name(method: str, lr: float) -> str:
+    """File name stem of a learning-rate search run, e.g. tune_adapters_lr0.001_seed1."""
     return f"tune_{method}_lr{lr:g}_seed1"
 
 
@@ -88,6 +94,7 @@ def final_name(method: str, seed: int, setting: str = "zs") -> str:
 # ----------------------------------------------------------------------------- one training run
 def get_data(cfg: dict, max_train: int | None, setting: str = "zs", seed: int = 1,
              max_eval: int | None = None) -> dict:
+    """Tokenized training set for (setting, seed) plus the three evaluation sets, cached in memory."""
     from transformers import AutoTokenizer
 
     from frozenweights import data
@@ -96,6 +103,7 @@ def get_data(cfg: dict, max_train: int | None, setting: str = "zs", seed: int = 
     base_key = (cfg["model_name"], ml, max_eval)
     if base_key not in _DATA_CACHE:
         if not (data.PROCESSED_DIR / "sw" / "test.jsonl").exists():
+            # First run on a fresh machine: fetch and convert both datasets.
             subprocess.run([sys.executable, str(REPO / "scripts" / "download_data.py")], check=True)
         en = {s: data.load_split("en", s)[:max_eval] for s in ("dev", "test")}
         sw_test = data.load_split("sw", "test")[:max_eval]
@@ -127,19 +135,21 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
     from frozenweights import cost, data, metrics, models
 
     cfg = load_cfg(method)
-    cfg["learning_rate"] = lr
+    cfg["learning_rate"] = lr  # the tuned value overrides the config default
     run_dir = output_root / name
-    set_seed(seed)
+    set_seed(seed)  # seeds Python, NumPy and torch: head initialisation, dropout and data order
     d = get_data(cfg, max_train, setting, seed, max_eval)
     tok = d["tok"]
 
     model = models.build_model(method, cfg["model_name"], cfg)
-    params = cost.count_parameters(model)
+    params = cost.count_parameters(model)  # counted before training: trainable vs total
     try:  # weights as stored on the GPU (4-bit for qlora); not counting activations/optimizer
         footprint_gb = model.get_memory_footprint() / 1024**3
     except Exception:
         footprint_gb = None
     use_cuda = torch.cuda.is_available()
+    # Same training recipe for every method; only the learning rate and method-specific settings differ.
+    # The model is evaluated on English dev after every epoch and the best epoch is kept at the end.
     args = TrainingArguments(
         output_dir=str(run_dir / "trainer"),
         learning_rate=cfg["learning_rate"],
@@ -154,15 +164,15 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
         save_only_model=True,
         load_best_model_at_end=True,
         metric_for_best_model="f1",
-        group_by_length=True,
-        fp16=use_cuda,
+        group_by_length=True,  # batch sentences of similar length together: less padding, faster
+        fp16=use_cuda,  # mixed precision on the GPU
         logging_steps=50,
         report_to="none",
         seed=seed,
         dataloader_num_workers=2 if use_cuda else 0,
         use_cpu=not use_cuda,  # only reachable with --allow-cpu; never fall back to Apple MPS
     )
-    mem_cb = cost.PeakMemoryCallback()
+    mem_cb = cost.PeakMemoryCallback()  # records peak GPU memory during training
     trainer = Trainer(
         model=model,
         args=args,
@@ -173,13 +183,15 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
         callbacks=[mem_cb],
     )
     cost.reset_peak_memory()
-    with cost.Timer() as t:
+    with cost.Timer() as t:  # training time only; final evaluation is not counted
         train_out = trainer.train()
 
+    # Epoch with the best English-dev F1 (the model the Trainer reloaded at the end).
     evals = [h for h in trainer.state.log_history if "eval_f1" in h]
     best_epoch = float(max(evals, key=lambda h: h["eval_f1"])["epoch"])
 
     trainer.args.group_by_length = False  # keep eval predictions in dataset order
+    # Score the selected model once on English dev, English test and Swahili test.
     results, sw_pred = {}, None
     for split, ds in d["evals"].items():
         out = trainer.predict(ds)
@@ -188,7 +200,9 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
         if split == "sw_test":
             sw_pred = (y_true, y_pred)
 
+    # Storage cost: size of the weights this method must keep per language.
     ckpt_mb = cost.save_trainable(trainer.model, run_dir / "trainable.safetensors")
+    # One JSON per run: configuration, data setting, cost and metrics. All analysis reads these files.
     record = {
         "run": name, "method": method, "seed": seed, "setting": data.SETTING_LABELS[setting], "config": cfg,
         "fewshot_size": data.SETTINGS[setting], "fewshot_sample_seed": seed if data.SETTINGS[setting] else None,
@@ -201,6 +215,7 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
         "versions": {"torch": torch.__version__, "transformers": transformers.__version__},
     }
     (results_dir / f"{name}.json").write_text(json.dumps(record, indent=2))
+    # Word-level Swahili gold and predicted tags, used by scripts/analyze_results.py for error analysis.
     y_true, y_pred = sw_pred
     with open(results_dir / f"{name}_sw_test_predictions.jsonl", "w", encoding="utf-8") as f:
         for r, g, p in zip(d["sw"]["test"], y_true, y_pred):
@@ -208,7 +223,7 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
 
     # Free Drive space and GPU memory. The result files above are what the analysis uses.
     shutil.rmtree(run_dir / "trainer", ignore_errors=True)
-    if tuning or ckpt_mb > 100:
+    if tuning or ckpt_mb > 100:  # full fine-tuning checkpoints (~1 GB) are not kept
         (run_dir / "trainable.safetensors").unlink(missing_ok=True)
     del trainer, model
     gc.collect()
@@ -218,11 +233,13 @@ def run_one(method, seed, lr, name, results_dir, output_root, max_train=None, tu
 
 
 def log_progress(results_dir: Path, line: str) -> None:
+    """Append a time-stamped line to progress.log in the results folder."""
     with open(results_dir / "progress.log", "a") as f:
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {line}\n")
 
 
 def safe_run(label, failures, results_dir, **kw):
+    """Run one training run; on an error, log the traceback and continue with the next run."""
     start = time.time()
     try:
         rec = run_one(results_dir=results_dir, **kw)
@@ -262,6 +279,8 @@ def collect_tuning(results_dir: Path) -> dict:
 
 
 def choose_lrs(tuning: dict, methods: list[str]) -> dict:
+    """Pick each method's learning rate: the best English-dev F1, but keep the config default
+    when it is within TIE_MARGIN of the best (so noise does not change a working default)."""
     chosen = {}
     for m in methods:
         scores = tuning[m]
@@ -277,6 +296,7 @@ def choose_lrs(tuning: dict, methods: list[str]) -> dict:
 
 
 def print_tuning(tuning: dict, chosen: dict | None = None) -> None:
+    """Print the English-dev F1 of every learning rate tried, marking the chosen one."""
     for m in METHODS:
         for lr in sorted(tuning[m]):
             mark = "  <- chosen" if chosen and m in chosen and same_lr(lr, chosen[m]) else ""
@@ -285,6 +305,7 @@ def print_tuning(tuning: dict, chosen: dict | None = None) -> None:
 
 # ----------------------------------------------------------------------------- phases
 def phase_smoke(args, output_root, results_dir):
+    """Short runs on 500 English sentences to check each method trains end to end. Not reported."""
     failures: list = []
     n = args.max_train or SMOKE_N
     for m in args.methods:
@@ -299,6 +320,10 @@ def phase_smoke(args, output_root, results_dir):
 
 
 def phase_tune(args, output_root, results_dir):
+    """Learning-rate search: one seed-1 run per grid value, scored on English dev only.
+
+    The choice is written to chosen_lrs.json in the results folder, which --phase final reads.
+    """
     failures: list = []
     todo = []
     existing = collect_tuning(results_dir)
@@ -330,6 +355,7 @@ def phase_tune(args, output_root, results_dir):
 
 
 def parse_lr_overrides(items: list[str] | None) -> dict:
+    """Turn ["lora=1e-3", ...] from --lr into {"lora": 0.001, ...}."""
     out = {}
     for it in items or []:
         k, v = it.split("=")
@@ -338,6 +364,11 @@ def parse_lr_overrides(items: list[str] | None) -> dict:
 
 
 def phase_final(args, output_root, results_dir):
+    """The reported runs: every method x setting x seed at the chosen learning rates.
+
+    A run is skipped if its result file exists with the same learning rate; a file made with a
+    different learning rate is renamed stale_* and the run is repeated.
+    """
     failures: list = []
     p = results_dir / "chosen_lrs.json"
     lrs = json.loads(p.read_text())["chosen"] if p.exists() else {}
@@ -369,10 +400,12 @@ def phase_final(args, output_root, results_dir):
 
 
 def setting_glob(method: str, setting: str) -> str:
+    """Glob pattern matching the result files of all seeds of one method and setting."""
     return final_name(method, 0, setting).replace("seed0", "seed?") + ".json"
 
 
 def build_table(results_dir: Path, methods: list[str], settings: list[str] = ("zs",)):
+    """One row per (method, setting): metrics as mean +- sample std over seeds, cost as the mean."""
     import pandas as pd
 
     from frozenweights.data import SETTINGS
@@ -412,6 +445,7 @@ def build_table(results_dir: Path, methods: list[str], settings: list[str] = ("z
 
 
 def phase_table(args, output_root, results_dir):
+    """Write summary_all_settings.csv (and summary_zero_shot.csv) from the per-run JSON files."""
     settings = args.settings or list(SETTING_ORDER)
     df = build_table(results_dir, args.methods, settings)
     if df.empty:
@@ -472,6 +506,7 @@ def phase_all(args, output_root, results_dir):
 
 
 def main():
+    """Parse the command line, check for a GPU and run the chosen phase."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--phase", required=True, choices=["smoke", "tune", "final", "table", "all"])
     ap.add_argument("--methods", nargs="+", default=None, choices=METHODS,
@@ -491,7 +526,7 @@ def main():
     if args.settings is None and args.phase == "final":
         args.settings = ["zs"]
 
-    os.chdir(REPO)
+    os.chdir(REPO)  # all relative paths (configs/, data/) are from the repo root
     out_default, res_default = default_roots()
     output_root = args.output_root or out_default
     results_dir = args.results_dir or res_default
@@ -499,6 +534,7 @@ def main():
     output_root.mkdir(parents=True, exist_ok=True)
     print(f"results: {results_dir}\noutputs: {output_root}", flush=True)
 
+    # Cost numbers are only meaningful on a GPU, so refuse to train without one unless asked.
     if args.phase != "table" and not args.allow_cpu:
         import torch
 

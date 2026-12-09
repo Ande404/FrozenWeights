@@ -26,10 +26,12 @@ if __name__ == "__main__":
     for size in FEWSHOT_SIZES:
         for seed in FEWSHOT_SEEDS:
             idx = sample_fewshot_indices(len(train), size, seed)
+            # Entity counts are stored with the indices so the sample's make-up is visible in the file.
             ents = Counter(t[2:] for i in idx for t in train[i]["tags"] if t.startswith("B-"))
             out = SPLITS_DIR / f"sw_fewshot_{size}_seed{seed}.json"
             out.write_text(json.dumps({"size": size, "seed": seed, "source": "sw/train", "entities": dict(ents), "indices": idx}))
             print(f"{out.name}: {dict(sorted(ents.items()))}")
+    # Sanity check: the 100-sentence sample must sit inside the 1,000-sentence sample.
     for seed in FEWSHOT_SEEDS:
         small, large = (set(sample_fewshot_indices(len(train), s, seed)) for s in FEWSHOT_SIZES)
         assert small <= large, f"seed {seed}: samples are not nested"

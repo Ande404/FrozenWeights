@@ -18,6 +18,7 @@ from transformers import TrainerCallback
 
 
 def get_device() -> str:
+    """The accelerator to train on: CUDA (Colab), Apple MPS (local debugging) or CPU."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
@@ -26,6 +27,7 @@ def get_device() -> str:
 
 
 def device_name() -> str:
+    """Human-readable device name, stored with every run so cost numbers can be traced to a GPU."""
     dev = get_device()
     if dev == "cuda":
         return torch.cuda.get_device_name(0)
@@ -41,12 +43,15 @@ def _logical_numel(p) -> int:
 
 
 def count_parameters(model) -> dict:
+    """Total and trainable parameter counts. A parameter is trainable if requires_grad is set."""
+    # Total uses logical sizes so the 4-bit QLoRA encoder still counts as ~278M parameters.
     total = sum(_logical_numel(p) for p in model.parameters())
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     return {"total_params": total, "trainable_params": trainable, "trainable_pct": 100 * trainable / total}
 
 
 def reset_peak_memory() -> None:
+    """Clear cached memory and the peak counter before a run, so the peak belongs to this run only."""
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
         torch.cuda.reset_peak_memory_stats()
@@ -55,6 +60,7 @@ def reset_peak_memory() -> None:
 
 
 def current_memory_bytes() -> int:
+    """Memory currently allocated by tensors on the accelerator (0 on CPU)."""
     if torch.cuda.is_available():
         return torch.cuda.memory_allocated()
     if torch.backends.mps.is_available():
@@ -69,6 +75,7 @@ class PeakMemoryCallback(TrainerCallback):
         self.peak = 0
 
     def _sample(self):
+        # CUDA keeps its own running maximum; on MPS we take the maximum of point samples.
         if torch.cuda.is_available():
             self.peak = max(self.peak, torch.cuda.max_memory_allocated())
         else:
@@ -86,6 +93,8 @@ class PeakMemoryCallback(TrainerCallback):
 
 
 class Timer:
+    """Context manager for wall-clock time: `with Timer() as t: ...` then read `t.seconds`."""
+
     def __enter__(self):
         self.start = time.perf_counter()
         return self
@@ -103,6 +112,7 @@ def save_trainable(model, path: str | Path) -> float:
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Copy to CPU so saving does not depend on the device the model was trained on.
     state = {n: p.detach().cpu().contiguous() for n, p in model.named_parameters() if p.requires_grad}
     save_file(state, str(path))
     return path.stat().st_size / 1024**2

@@ -21,6 +21,7 @@ needs_data = pytest.mark.skipif(not (data.PROCESSED_DIR / "en" / "train.jsonl").
 
 
 def load_runner():
+    """Import scripts/run_experiments.py as a module (scripts/ is not a package)."""
     spec = importlib.util.spec_from_file_location("run_experiments", ROOT / "scripts" / "run_experiments.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

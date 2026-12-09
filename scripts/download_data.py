@@ -35,6 +35,7 @@ EXPECTED = {"en": {"train": 14041, "dev": 3250, "test": 3453}, "sw": {"train": 6
 
 
 def fetch(url: str, dest: Path) -> None:
+    """Download url to dest unless the file is already there (so re-running is cheap)."""
     if dest.exists():
         print(f"  exists  {dest.relative_to(DATA_DIR.parent)}")
         return
@@ -44,6 +45,7 @@ def fetch(url: str, dest: Path) -> None:
 
 
 def download() -> None:
+    """Fetch the CoNLL-2003 zip and the three MasakhaNER 2.0 Swahili files into data/raw/."""
     en_dir = SOURCES["en"]["dir"]
     zip_path = en_dir / "conll2003.zip"
     fetch(CONLL_URL, zip_path)
@@ -57,11 +59,13 @@ def download() -> None:
 
 
 def process() -> None:
+    """Convert raw CoNLL files to JSONL with IOB2 tags in the shared PER/ORG/LOC label space."""
     for lang, src in SOURCES.items():
         for split, name in src["files"].items():
             sents = read_conll(src["dir"] / name)
             rows = []
             for s in sents:
+                # CoNLL-2003 ships in IOB1; convert first so both datasets use IOB2.
                 orig = to_iob2(s["tags"])
                 rows.append({"tokens": s["tokens"], "tags": map_to_shared_labels(orig), "orig_tags": orig})
             out = PROCESSED_DIR / lang / f"{split}.jsonl"
