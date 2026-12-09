@@ -4,8 +4,7 @@ Parameter-efficient fine-tuning (PEFT) for **zero-shot cross-lingual NER**: we t
 (CoNLL-2003), evaluate it on Swahili (MasakhaNER 2.0), and compare full fine-tuning, head-only training,
 LoRA, QLoRA and bottleneck adapters on both F1 and cost.
 
-Andrew Luwaga · Brindha Sivakumar. UM-Dearborn Natural Language Processing course project, Fall 2026.
-Repository: <https://github.com/Ande404/FrozenWeights>
+Andrew Luwaga · Brindha Sivakumar, Fall 2026.
 
 ## Research questions
 
