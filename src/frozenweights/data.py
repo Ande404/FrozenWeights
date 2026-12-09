@@ -23,6 +23,8 @@ DATA_DIR = REPO_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 SPLITS_DIR = DATA_DIR / "splits"
 
+# The shared tag set: O plus B-/I- for each type, 7 tags in all. Ids are fixed here and reused
+# by every model, metric and prediction file.
 ENTITY_TYPES = ["PER", "ORG", "LOC"]
 LABELS = ["O"] + [f"{p}-{t}" for t in ENTITY_TYPES for p in ("B", "I")]
 LABEL2ID = {l: i for i, l in enumerate(LABELS)}
@@ -45,6 +47,7 @@ def read_conll(path: str | Path, tag_col: int = -1) -> list[dict]:
                     sentences.append({"tokens": tokens, "tags": tags})
                     tokens, tags = [], []
                 continue
+            # First column is the word; the NER tag is the last column by default.
             cols = line.split()
             tokens.append(cols[0])
             tags.append(cols[tag_col])
@@ -58,6 +61,7 @@ def to_iob2(tags: list[str]) -> list[str]:
     out = []
     for i, tag in enumerate(tags):
         if tag.startswith("I-"):
+            # An I- tag that does not continue an entity of the same type starts a new one.
             prev = out[i - 1] if i else "O"
             if prev == "O" or prev[2:] != tag[2:]:
                 tag = "B-" + tag[2:]
@@ -71,6 +75,7 @@ def map_to_shared_labels(tags: list[str]) -> list[str]:
 
 
 def write_jsonl(rows: list[dict], path: str | Path) -> None:
+    """Write one JSON object per line (UTF-8, Swahili characters kept as-is)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         for r in rows:
@@ -78,6 +83,7 @@ def write_jsonl(rows: list[dict], path: str | Path) -> None:
 
 
 def read_jsonl(path: str | Path) -> list[dict]:
+    """Read a file written by write_jsonl."""
     with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f]
 
@@ -145,6 +151,7 @@ def tokenize_and_align(rows: list[dict], tokenizer, max_length: int = 256) -> di
         word_ids = enc.word_ids(batch_index=i)
         labels, prev = [], None
         for w in word_ids:
+            # w is None for <s>, </s> and padding; w == prev for the 2nd, 3rd ... sub-word of a word.
             if w is None or w == prev:
                 labels.append(-100)
             else:

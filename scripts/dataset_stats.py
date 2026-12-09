@@ -25,6 +25,7 @@ OUT_DIR = REPO_ROOT / "results" / "checkpoint1"
 
 
 def entity_spans(tokens, tags):
+    """Return (type, surface string) for every entity in one IOB2-tagged sentence."""
     spans, cur = [], None
     for tok, tag in zip(tokens, tags):
         if tag.startswith("B-"):
@@ -43,6 +44,8 @@ def entity_spans(tokens, tags):
 
 
 def split_stats(rows, tokenizer, max_length):
+    """Size, entity and sub-word statistics for one split."""
+    # Entities are counted by their B- tags, before (orig_tags) and after (tags) label mapping.
     n_words = [len(r["tokens"]) for r in rows]
     orig = Counter(t[2:] for r in rows for t in r["orig_tags"] if t.startswith("B-"))
     mapped = Counter(t[2:] for r in rows for t in r["tags"] if t.startswith("B-"))
@@ -65,6 +68,7 @@ def split_stats(rows, tokenizer, max_length):
 
 
 def to_markdown(stats, overlap, max_length):
+    """Format the statistics as the Markdown table used in the Checkpoint 1 memo."""
     lines = ["| Lang | Split | Sent. | Words | Words/sent | PER | ORG | LOC | Dropped (MISC/DATE) | Sub-words/word | p95 sub-words/sent | Truncated @%d |" % max_length,
              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for lang, splits in stats.items():
@@ -91,6 +95,7 @@ def main():
     stats = {lang: {split: split_stats(rows, tokenizer, args.max_length) for split, rows in splits.items()}
              for lang, splits in data.items()}
 
+    # Lexical overlap: how many Swahili test entities appear verbatim, with the same type, in English train.
     en_ents = {(t, s) for r in data["en"]["train"] for t, s in entity_spans(r["tokens"], r["tags"])}
     sw_ents = {(t, s) for r in data["sw"]["test"] for t, s in entity_spans(r["tokens"], r["tags"])}
     overlap = {t: {"seen": sum(1 for e in sw_ents if e[0] == t and e in en_ents), "total": sum(1 for e in sw_ents if e[0] == t)}

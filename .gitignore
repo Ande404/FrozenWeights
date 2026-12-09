@@ -227,3 +227,8 @@ data/processed/
 # Model checkpoints and trainer state (large); small metric JSONs live in results/
 outputs/
 .DS_Store
+# run logs inside results/ are part of the record
+!results/**/*.log
+# Final report, slides, their build sources and personal speaking notes: submitted separately, not in git.
+docs/final/
+docs/UM-engineering-template-1.pptx

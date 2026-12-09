@@ -4,7 +4,7 @@ method: adapters
 model_name: xlm-roberta-base
 max_length: 256
 adapter_reduction_factor: 16  # bottleneck 768 / 16 = 48
-learning_rate: 5.0e-4        # search grid (Checkpoint 3): [1e-4, 5e-4, 1e-3]
+learning_rate: 1.0e-3        # chosen on English dev at Checkpoint 3 from the grid [1e-4, 5e-4, 1e-3]
 num_train_epochs: 3
 per_device_train_batch_size: 32
 per_device_eval_batch_size: 64

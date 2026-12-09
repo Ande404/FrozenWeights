@@ -1,0 +1,64 @@
+2026-11-20 17:31:50  phase all: smoke ['qlora', 'adapters']
+2026-11-20 17:32:54  done qlora_seed1_n500: en_dev F1 13.57 | sw_test F1 10.88 | 1.1 min
+2026-11-20 17:33:22  done adapters_seed1_n500: en_dev F1 0.00 | sw_test F1 0.00 | 0.5 min
+2026-11-20 17:33:22  phase all: tune ['qlora', 'adapters']
+2026-11-20 17:36:46  done tune_qlora_lr0.0001_seed1: en_dev F1 93.37 | sw_test F1 83.94 | 3.4 min
+2026-11-20 17:40:10  done tune_qlora_lr0.0005_seed1: en_dev F1 95.41 | sw_test F1 84.22 | 3.4 min
+2026-11-20 17:43:33  done tune_qlora_lr0.001_seed1: en_dev F1 95.25 | sw_test F1 82.36 | 3.4 min
+2026-11-20 17:45:26  done tune_adapters_lr0.0001_seed1: en_dev F1 90.82 | sw_test F1 81.85 | 1.9 min
+2026-11-20 17:47:22  done tune_adapters_lr0.0005_seed1: en_dev F1 94.59 | sw_test F1 82.50 | 1.9 min
+2026-11-20 17:49:18  done tune_adapters_lr0.001_seed1: en_dev F1 95.43 | sw_test F1 82.16 | 1.9 min
+2026-11-20 17:49:18  phase all: final zs ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 17:50:53  done full_ft_seed1: en_dev F1 95.73 | sw_test F1 85.19 | 1.6 min
+2026-11-20 17:52:29  done full_ft_seed2: en_dev F1 95.67 | sw_test F1 83.81 | 1.6 min
+2026-11-20 17:54:05  done full_ft_seed3: en_dev F1 95.76 | sw_test F1 84.50 | 1.6 min
+2026-11-20 17:54:53  done head_only_seed1: en_dev F1 80.74 | sw_test F1 64.66 | 0.8 min
+2026-11-20 17:55:42  done head_only_seed2: en_dev F1 81.20 | sw_test F1 65.86 | 0.8 min
+2026-11-20 17:56:31  done head_only_seed3: en_dev F1 80.32 | sw_test F1 65.79 | 0.8 min
+2026-11-20 17:59:01  done lora_seed1: en_dev F1 95.65 | sw_test F1 84.92 | 2.5 min
+2026-11-20 18:01:32  done lora_seed2: en_dev F1 95.36 | sw_test F1 85.44 | 2.5 min
+2026-11-20 18:04:04  done lora_seed3: en_dev F1 95.55 | sw_test F1 84.90 | 2.5 min
+2026-11-20 18:07:31  done qlora_seed1: en_dev F1 95.41 | sw_test F1 84.22 | 3.5 min
+2026-11-20 18:11:00  done qlora_seed2: en_dev F1 95.21 | sw_test F1 84.01 | 3.5 min
+2026-11-20 18:14:36  done qlora_seed3: en_dev F1 95.40 | sw_test F1 84.93 | 3.6 min
+2026-11-20 18:16:43  done adapters_seed1: en_dev F1 95.43 | sw_test F1 82.16 | 2.1 min
+2026-11-20 18:18:49  done adapters_seed2: en_dev F1 95.55 | sw_test F1 83.49 | 2.1 min
+2026-11-20 18:20:54  done adapters_seed3: en_dev F1 95.28 | sw_test F1 82.72 | 2.1 min
+2026-11-20 18:20:54  phase all: final fs1000 ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 18:22:39  done full_ft_fs1000_seed1: en_dev F1 96.00 | sw_test F1 91.92 | 1.7 min
+2026-11-20 18:24:22  done full_ft_fs1000_seed2: en_dev F1 95.79 | sw_test F1 92.21 | 1.7 min
+2026-11-20 18:26:06  done full_ft_fs1000_seed3: en_dev F1 95.52 | sw_test F1 92.06 | 1.7 min
+2026-11-20 18:27:01  done head_only_fs1000_seed1: en_dev F1 81.28 | sw_test F1 75.78 | 0.9 min
+2026-11-20 18:27:56  done head_only_fs1000_seed2: en_dev F1 81.31 | sw_test F1 74.29 | 0.9 min
+2026-11-20 18:28:51  done head_only_fs1000_seed3: en_dev F1 81.00 | sw_test F1 75.89 | 0.9 min
+2026-11-20 18:31:42  done lora_fs1000_seed1: en_dev F1 95.72 | sw_test F1 90.51 | 2.8 min
+2026-11-20 18:34:30  done lora_fs1000_seed2: en_dev F1 95.43 | sw_test F1 90.82 | 2.8 min
+2026-11-20 18:37:18  done lora_fs1000_seed3: en_dev F1 95.49 | sw_test F1 90.78 | 2.8 min
+2026-11-20 18:41:07  done qlora_fs1000_seed1: en_dev F1 95.52 | sw_test F1 90.30 | 3.8 min
+2026-11-20 18:45:01  done qlora_fs1000_seed2: en_dev F1 95.44 | sw_test F1 90.19 | 3.9 min
+2026-11-20 18:48:48  done qlora_fs1000_seed3: en_dev F1 95.27 | sw_test F1 90.75 | 3.8 min
+2026-11-20 18:50:57  done adapters_fs1000_seed1: en_dev F1 95.52 | sw_test F1 89.94 | 2.2 min
+2026-11-20 18:53:07  done adapters_fs1000_seed2: en_dev F1 95.41 | sw_test F1 89.37 | 2.2 min
+2026-11-20 18:55:17  done adapters_fs1000_seed3: en_dev F1 95.06 | sw_test F1 89.44 | 2.2 min
+2026-11-20 18:55:17  phase all: final fs100 ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 18:56:54  done full_ft_fs100_seed1: en_dev F1 95.74 | sw_test F1 88.08 | 1.6 min
+2026-11-20 18:58:31  done full_ft_fs100_seed2: en_dev F1 95.54 | sw_test F1 87.53 | 1.6 min
+2026-11-20 19:00:09  done full_ft_fs100_seed3: en_dev F1 95.96 | sw_test F1 88.58 | 1.6 min
+2026-11-20 19:01:02  done head_only_fs100_seed1: en_dev F1 80.88 | sw_test F1 70.51 | 0.9 min
+2026-11-20 19:01:53  done head_only_fs100_seed2: en_dev F1 80.79 | sw_test F1 69.40 | 0.9 min
+2026-11-20 19:02:46  done head_only_fs100_seed3: en_dev F1 81.00 | sw_test F1 68.88 | 0.9 min
+2026-11-20 19:05:28  done lora_fs100_seed1: en_dev F1 95.60 | sw_test F1 86.92 | 2.7 min
+2026-11-20 19:08:11  done lora_fs100_seed2: en_dev F1 95.43 | sw_test F1 86.91 | 2.7 min
+2026-11-20 19:10:50  done lora_fs100_seed3: en_dev F1 95.60 | sw_test F1 86.96 | 2.7 min
+2026-11-20 19:14:27  done qlora_fs100_seed1: en_dev F1 95.36 | sw_test F1 85.11 | 3.6 min
+2026-11-20 19:18:06  done qlora_fs100_seed2: en_dev F1 95.27 | sw_test F1 86.46 | 3.6 min
+2026-11-20 20:27:46  phase all: smoke ['qlora', 'adapters']
+2026-11-20 20:27:47  phase all: tune ['qlora', 'adapters']
+2026-11-20 20:27:48  phase all: final zs ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 20:27:48  phase all: final fs1000 ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 20:27:48  phase all: final fs100 ['full_ft', 'head_only', 'lora', 'qlora', 'adapters']
+2026-11-20 20:31:50  done qlora_fs100_seed3: en_dev F1 95.49 | sw_test F1 86.86 | 4.0 min
+2026-11-20 20:33:50  done adapters_fs100_seed1: en_dev F1 95.27 | sw_test F1 84.96 | 2.0 min
+2026-11-20 20:35:49  done adapters_fs100_seed2: en_dev F1 95.28 | sw_test F1 85.21 | 2.0 min
+2026-11-20 20:37:49  done adapters_fs100_seed3: en_dev F1 95.38 | sw_test F1 84.83 | 2.0 min
+2026-11-20 20:37:49  phase all: finished, 0 failure(s)

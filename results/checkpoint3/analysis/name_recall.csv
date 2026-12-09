@@ -1,0 +1,46 @@
+method,setting,name group,gold PER entities,recall
+full_ft,zs,seen,51,93.5
+full_ft,zs,partly seen,398,92.0
+full_ft,zs,unseen,731,93.8
+full_ft,fs100,seen,51,94.8
+full_ft,fs100,partly seen,398,95.7
+full_ft,fs100,unseen,731,95.1
+full_ft,fs1000,seen,51,98.0
+full_ft,fs1000,partly seen,398,96.7
+full_ft,fs1000,unseen,731,96.8
+lora,zs,seen,51,92.8
+lora,zs,partly seen,398,91.7
+lora,zs,unseen,731,93.3
+lora,fs100,seen,51,93.5
+lora,fs100,partly seen,398,93.5
+lora,fs100,unseen,731,95.2
+lora,fs1000,seen,51,93.5
+lora,fs1000,partly seen,398,96.4
+lora,fs1000,unseen,731,96.0
+qlora,zs,seen,51,94.1
+qlora,zs,partly seen,398,92.3
+qlora,zs,unseen,731,93.5
+qlora,fs100,seen,51,93.5
+qlora,fs100,partly seen,398,93.6
+qlora,fs100,unseen,731,95.1
+qlora,fs1000,seen,51,94.8
+qlora,fs1000,partly seen,398,96.3
+qlora,fs1000,unseen,731,96.2
+adapters,zs,seen,51,93.5
+adapters,zs,partly seen,398,91.5
+adapters,zs,unseen,731,92.6
+adapters,fs100,seen,51,92.2
+adapters,fs100,partly seen,398,92.8
+adapters,fs100,unseen,731,93.3
+adapters,fs1000,seen,51,94.1
+adapters,fs1000,partly seen,398,95.3
+adapters,fs1000,unseen,731,95.3
+head_only,zs,seen,51,79.7
+head_only,zs,partly seen,398,75.5
+head_only,zs,unseen,731,86.5
+head_only,fs100,seen,51,79.1
+head_only,fs100,partly seen,398,72.9
+head_only,fs100,unseen,731,85.0
+head_only,fs1000,seen,51,79.7
+head_only,fs1000,partly seen,398,81.3
+head_only,fs1000,unseen,731,83.7

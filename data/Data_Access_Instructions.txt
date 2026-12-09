@@ -1,0 +1,46 @@
+FrozenWeights: data access instructions
+=======================================
+
+The datasets are not included in this repository or the submission ZIP because their licences
+do not allow redistribution. One script downloads and prepares both:
+
+    pip install -r requirements.txt
+    python scripts/download_data.py        # about 6 MB; writes data/raw/ and data/processed/
+
+The script prints the sentence count of every split and flags any mismatch with the numbers below.
+
+1. English training data: CoNLL-2003 (Tjong Kim Sang and De Meulder, 2003)
+   - Source used: https://data.deepai.org/conll2003.zip
+     (the same files the Hugging Face loader eriktks/conll2003 downloads)
+   - Splits: train 14,041 / dev 3,250 / test 3,453 sentences
+   - Licence: the annotations are public, but the underlying Reuters (RCV1) news text is for
+     research use only under the Reuters corpus agreement administered by NIST. Do not
+     redistribute the text.
+
+2. Swahili evaluation data: MasakhaNER 2.0, Swahili (swa) (Adelani et al., 2022)
+   - Source used: https://github.com/masakhane-io/masakhane-ner/tree/main/MasakhaNER2.0/data/swa
+     (train.txt, dev.txt, test.txt)
+   - Splits: train 6,593 / dev 942 / test 1,883 sentences
+   - Licence: CC BY-NC 4.0 (non-commercial use, with attribution)
+
+What download_data.py produces
+   data/raw/conll2003/{train,valid,test}.txt
+   data/raw/masakhaner2_swa/{train,dev,test}.txt
+   data/processed/{en,sw}/{train,dev,test}.jsonl
+       one sentence per line: {"tokens": [...], "tags": [...], "orig_tags": [...]}
+
+Preprocessing (src/frozenweights/data.py)
+   - CoNLL-2003 tags are converted from IOB1 to IOB2; MasakhaNER is already IOB2.
+   - Only the entity types both datasets share are kept: PER, ORG, LOC.
+     English MISC and Swahili DATE are mapped to O. The original tags stay in "orig_tags".
+   - Words are split into XLM-R sub-words; each word's label goes on its first sub-word only.
+
+Few-shot Swahili samples (committed in data/splits/)
+   sw_fewshot_{100,1000}_seed{1,2,3}.json hold the indices of the Swahili *train* sentences
+   added in the +100 and +1,000 settings. For each seed the 100 sentences are a subset of the
+   1,000. Training seed N always uses sample seed N. scripts/make_fewshot_splits.py regenerates
+   the same files from data/processed/sw/train.jsonl.
+
+Pretrained model
+   xlm-roberta-base is downloaded automatically from the Hugging Face Hub on first use
+   (https://huggingface.co/FacebookAI/xlm-roberta-base, MIT licence).

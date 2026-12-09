@@ -10,6 +10,13 @@ METHODS = ("full_ft", "head_only", "lora", "qlora", "adapters")  # prompt_tuning
 
 
 def _lora_config(cfg: dict):
+    """LoRA settings shared by `lora` and `qlora`, so the two differ only in how the encoder is stored.
+
+    Each frozen weight matrix W gets a trainable low-rank update B @ A (rank r), scaled by
+    lora_alpha / r. Defaults match configs/lora.yaml: rank 16 on the attention projections
+    (query, key, value) and every `dense` layer (attention output and both feed-forward layers).
+    """
+    # Imported here so that methods which do not use PEFT do not need it installed.
     from peft import LoraConfig, TaskType
 
     return LoraConfig(
@@ -22,7 +29,12 @@ def _lora_config(cfg: dict):
 
 
 def build_model(method: str, model_name: str = "xlm-roberta-base", cfg: dict | None = None):
+    """Return XLM-R with a 7-tag token-classification head, set up for one adaptation method.
+
+    `method` decides which weights stay trainable (see METHODS); `cfg` is the method's YAML config.
+    """
     cfg = cfg or {}
+    # Same label set and id mapping for every method, so heads and predictions are comparable.
     labels = dict(num_labels=len(ID2LABEL), id2label=ID2LABEL, label2id=LABEL2ID)
 
     if method == "qlora":
@@ -35,6 +47,7 @@ def build_model(method: str, model_name: str = "xlm-roberta-base", cfg: dict | N
 
         if not torch.cuda.is_available():
             raise RuntimeError("qlora needs a CUDA GPU (bitsandbytes 4-bit kernels)")
+        # NF4 4-bit storage with double quantization (the QLoRA recipe); matrix products run in fp16.
         bnb = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type="nf4",
@@ -49,6 +62,7 @@ def build_model(method: str, model_name: str = "xlm-roberta-base", cfg: dict | N
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=False)
         return get_peft_model(model, _lora_config(cfg))
 
+    # All other methods load the same full-precision model and then freeze parts of it.
     model = AutoModelForTokenClassification.from_pretrained(model_name, **labels)
     if method == "full_ft":
         pass  # everything trainable
@@ -59,6 +73,7 @@ def build_model(method: str, model_name: str = "xlm-roberta-base", cfg: dict | N
     elif method == "lora":
         from peft import get_peft_model
 
+        # Wraps the model: base weights are frozen, LoRA matrices and the classifier are trainable.
         model = get_peft_model(model, _lora_config(cfg))
     elif method == "adapters":
         # Houlsby-style bottleneck adapters (AdapterHub): one after the attention block and one
@@ -67,6 +82,7 @@ def build_model(method: str, model_name: str = "xlm-roberta-base", cfg: dict | N
         import adapters
         from adapters import DoubleSeqBnConfig
 
+        # reduction_factor 16 gives a 768 -> 48 -> 768 bottleneck.
         adapters.init(model)
         model.add_adapter("ner", config=DoubleSeqBnConfig(reduction_factor=cfg.get("adapter_reduction_factor", 16)))
         model.train_adapter("ner")

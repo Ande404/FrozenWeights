@@ -11,9 +11,11 @@ from .data import ENTITY_TYPES, ID2LABEL
 
 def align_predictions(logits: np.ndarray, label_ids: np.ndarray) -> tuple[list[list[str]], list[list[str]]]:
     """Drop -100 positions and convert ids back to tag strings, one list per sentence."""
+    # Accept either raw logits (sentences x sub-words x tags) or already-chosen tag ids.
     pred_ids = logits.argmax(-1) if logits.ndim == 3 else logits
     y_true, y_pred = [], []
     for p_row, l_row in zip(pred_ids, label_ids):
+        # -100 marks padding, special tokens and non-first sub-words: keep one position per word.
         keep = l_row != -100
         y_true.append([ID2LABEL[int(i)] for i in l_row[keep]])
         y_pred.append([ID2LABEL[int(i)] for i in p_row[keep]])
@@ -28,6 +30,7 @@ def ner_scores(y_true: list[list[str]], y_pred: list[list[str]]) -> dict:
         "recall": recall_score(y_true, y_pred, **kw),
         "f1": f1_score(y_true, y_pred, **kw),
     }
+    # Per-type scores (PER, ORG, LOC); a type absent from both gold and predictions scores 0.
     report = classification_report(y_true, y_pred, output_dict=True, **kw)
     for t in ENTITY_TYPES:
         r = report.get(t, {})
@@ -55,9 +58,11 @@ def paired_bootstrap(y_true, pred_a, pred_b, n_resamples: int = 1000, seed: int 
         tp, n_pred, n_gold = tp.sum(-1), n_pred.sum(-1), n_gold.sum(-1)
         return np.where(n_pred + n_gold > 0, 2 * tp / np.maximum(n_pred + n_gold, 1), 0.0)
 
+    # One row of sentence indices per resample, shared by A and B so the comparison is paired.
     a, b = counts(pred_a), counts(pred_b)
     idx = np.random.default_rng(seed).integers(0, len(y_true), (n_resamples, len(y_true)))
     deltas = f1(*(x[idx] for x in a)) - f1(*(x[idx] for x in b))
+    # 95% percentile interval of the F1 difference across resamples.
     lo, hi = np.percentile(deltas, [2.5, 97.5])
     return {
         "delta_f1": float(f1(*a) - f1(*b)),
