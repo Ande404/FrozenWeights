@@ -5,6 +5,7 @@ Parameter-efficient fine-tuning (PEFT) for **zero-shot cross-lingual NER**: we t
 LoRA, QLoRA and bottleneck adapters on both F1 and cost.
 
 Andrew Luwaga · Brindha Sivakumar, Fall 2026.
+Repository: <https://github.com/Ande404/FrozenWeights>
 
 ## Research questions
 
