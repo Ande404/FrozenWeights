@@ -5,6 +5,7 @@ Parameter-efficient fine-tuning (PEFT) for **zero-shot cross-lingual NER**: we t
 LoRA, QLoRA and bottleneck adapters on both F1 and cost.
 
 Andrew Luwaga · Brindha Sivakumar, Fall 2026.
+Repository: <https://github.com/Ande404/FrozenWeights>
 
 ## Research questions
 
@@ -25,7 +26,7 @@ Swahili test F1 (entity-level, strict), mean ± standard deviation over 3 seeds,
 | Head only | 65.44 ± 0.67 | 69.60 ± 0.83 | 75.32 ± 0.89 | 21 KB |
 
 With no Swahili labels, LoRA and QLoRA tie full fine-tuning. With Swahili data, full fine-tuning is
-significantly better than every PEFT method. The final report and slides are submitted separately; every number
+significantly better than every PEFT method. The final report and slides are not part of this repository; every number
 in them can be rebuilt from the files in `results/checkpoint3/` (see [Where the report's numbers come from](#where-the-reports-numbers-come-from)).
 
 ## Repository layout
@@ -52,7 +53,6 @@ scripts/
   dataset_stats.py       dataset statistics table
   run_experiments.py     experiment runner: smoke / tune / final / table / all (resumable)
   analyze_results.py     significance tests, error analysis and figures from a results folder
-  make_submission.py     build the course submission ZIP
 src/frozenweights/
   data.py                CoNLL reader, label mapping, few-shot loading, sub-word alignment
   models.py              build_model(method): shared XLM-R + token-classification head
@@ -217,13 +217,3 @@ scripts use and checks the sentence counts. The datasets are not redistributed h
 
 **Shared label space.** CoNLL-2003 has PER/ORG/LOC/MISC and MasakhaNER has PER/ORG/LOC/DATE. We train and evaluate
 on **PER, ORG, LOC** and map MISC and DATE to `O`. Each processed row keeps the original tags as `orig_tags`.
-
-## Submission package
-
-`scripts/make_submission.py` builds the course ZIP: the report, slides and presentation video under the required
-file names, `Code_Repository/` (a clean copy of the last commit, without virtual environments, data or
-checkpoints) and `Data/Data_Access_Instructions.txt`.
-
-```bash
-python scripts/make_submission.py --date 12_09_2026 --video path/to/recording.mp4
-```

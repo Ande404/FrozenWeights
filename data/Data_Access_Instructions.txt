@@ -1,8 +1,8 @@
 FrozenWeights: data access instructions
 =======================================
 
-The datasets are not included in this repository or the submission ZIP because their licences
-do not allow redistribution. One script downloads and prepares both:
+The datasets are not included in this repository because their licences do not allow
+redistribution. One script downloads and prepares both:
 
     pip install -r requirements.txt
     python scripts/download_data.py        # about 6 MB; writes data/raw/ and data/processed/

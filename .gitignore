@@ -229,6 +229,6 @@ outputs/
 .DS_Store
 # run logs inside results/ are part of the record
 !results/**/*.log
-# Final report, slides, their build sources and personal speaking notes: submitted separately, not in git.
+# Final report, slides, their build sources and speaking notes are kept out of the repository.
 docs/final/
 docs/UM-engineering-template-1.pptx
