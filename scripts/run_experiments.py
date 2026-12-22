@@ -1,4 +1,4 @@
-"""Run the experiments without the notebook (Checkpoint 2 phases + the Checkpoint 3 pipeline).
+"""Experiment runner: learning-rate search, training, evaluation and cost logging for every method.
 
 Run from the repo root. On Colab, mount Drive in a notebook cell first, then:
 
@@ -6,13 +6,13 @@ Run from the repo root. On Colab, mount Drive in a notebook cell first, then:
   python scripts/run_experiments.py --phase tune    # learning-rate search, English dev only
   python scripts/run_experiments.py --phase final   # seeds 1-3 at the chosen learning rates
   python scripts/run_experiments.py --phase table   # summary table (mean +- std over seeds)
-  python scripts/run_experiments.py --phase all --results-dir DIR   # Checkpoint 3: everything below
+  python scripts/run_experiments.py --phase all --results-dir DIR   # the full study, end to end
 
 --settings picks the training data for `final`: zs (English only), fs100 / fs1000 (English plus
 that many Swahili sentences from the fixed sample whose seed equals the training seed).
 
-`--phase all` (Checkpoint 3): smoke + learning-rate search for qlora and adapters only (the other
-three methods keep the Checkpoint 2 learning rates in configs/), then all five methods x seeds 1-3
+`--phase all` (the main study): smoke + learning-rate search for qlora and adapters only (the other
+three methods keep the pilot-study learning rates in configs/), then all five methods x seeds 1-3
 for zs, fs1000 and fs100, then the summary table.
 
 Every phase skips runs whose result file already exists, so it is safe to re-run after a
@@ -38,8 +38,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
 METHODS = ["full_ft", "head_only", "lora", "qlora", "adapters"]
-CP2_METHODS = ["full_ft", "head_only", "lora"]  # learning rates already tuned at Checkpoint 2
-NEW_METHODS = ["qlora", "adapters"]  # tuned by --phase all
+PRETUNED_METHODS = ["full_ft", "head_only", "lora"]  # learning rates tuned in the pilot study (configs/)
+PIPELINE_TUNED_METHODS = ["qlora", "adapters"]  # tuned by --phase all
 SEEDS = [1, 2, 3]
 TUNE_GRID = {  # grids from the comments in configs/*.yaml; head_only extended with 1e-2 (best value was at the old edge)
     "full_ft": [1e-5, 2e-5, 5e-5],
@@ -60,8 +60,8 @@ def default_roots() -> tuple[Path, Path]:
     """(checkpoint folder, results folder): on Google Drive when it is mounted in Colab, else in the repo."""
     drive = Path("/content/drive/MyDrive/FrozenWeights")
     if drive.parent.exists():  # Colab with Drive mounted
-        return drive / "outputs", drive / "results" / "checkpoint1"
-    return REPO / "outputs", REPO / "results" / "checkpoint1"
+        return drive / "outputs", drive / "results" / "new_runs"
+    return REPO / "outputs", REPO / "results" / "new_runs"
 
 
 def load_cfg(method: str) -> dict:
@@ -87,7 +87,7 @@ def tune_name(method: str, lr: float) -> str:
 
 
 def final_name(method: str, seed: int, setting: str = "zs") -> str:
-    # zero-shot keeps the Checkpoint 2 name so old and new files line up
+    # zero-shot runs have no setting in the name (the pilot study's naming, kept for continuity)
     return f"{method}_seed{seed}" if setting == "zs" else f"{method}_{setting}_seed{seed}"
 
 
@@ -451,7 +451,7 @@ def phase_table(args, output_root, results_dir):
     if df.empty:
         print("No final result files found (expected <method>_seed<N>.json or <method>_<setting>_seed<N>.json).")
         return []
-    if "zs" in df.index.get_level_values("setting"):  # same file and layout as Checkpoint 2
+    if "zs" in df.index.get_level_values("setting"):  # zero-shot-only table, same layout as the pilot study
         df.xs("zs", level="setting").to_csv(results_dir / "summary_zero_shot.csv")
     out = results_dir / "summary_all_settings.csv"
     df.to_csv(out)
@@ -460,24 +460,24 @@ def phase_table(args, output_root, results_dir):
     return []
 
 
-SETTING_ORDER = ("zs", "fs1000", "fs100")  # +1,000 before +100, as planned at Checkpoint 2
+SETTING_ORDER = ("zs", "fs1000", "fs100")  # +1,000 before +100, so the most informative setting finishes first
 
 
 def phase_all(args, output_root, results_dir):
-    """Checkpoint 3 pipeline: smoke + tune the new methods, then every method x seed x setting, then the table."""
+    """Full study: smoke + tune qlora/adapters, then every method x seed x setting, then the table."""
     failures: list = []
-    # Learning rates: keep the Checkpoint 2 choices (configs/) for the three tuned methods.
+    # Learning rates: keep the pilot-study choices (configs/) for the three pre-tuned methods.
     p = results_dir / "chosen_lrs.json"
     rec = json.loads(p.read_text()) if p.exists() else {}
     rec.setdefault("chosen", {})
-    for m in CP2_METHODS:
+    for m in PRETUNED_METHODS:
         rec["chosen"].setdefault(m, float(load_cfg(m)["learning_rate"]))
     p.write_text(json.dumps(rec, indent=2))
 
     def with_methods(ms, **extra):
         return argparse.Namespace(**{**vars(args), "methods": ms, **extra})
 
-    new = [m for m in args.methods if m in NEW_METHODS]
+    new = [m for m in args.methods if m in PIPELINE_TUNED_METHODS]
     log_progress(results_dir, f"phase all: smoke {new}")
     smoke_failed = phase_smoke(with_methods(new), output_root, results_dir)
     broken = {m for m in new if f"{m}_seed1_n{args.max_train or SMOKE_N}" in smoke_failed}
@@ -510,7 +510,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--phase", required=True, choices=["smoke", "tune", "final", "table", "all"])
     ap.add_argument("--methods", nargs="+", default=None, choices=METHODS,
-                    help=f"default: {' '.join(CP2_METHODS)} (all five for --phase all)")
+                    help=f"default: {' '.join(PRETUNED_METHODS)} (all five for --phase all)")
     ap.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
     ap.add_argument("--settings", nargs="+", default=None, choices=list(SETTING_ORDER),
                     help="training data for final/table: zs, fs100, fs1000 (default: zs for final, all for all/table)")
@@ -522,7 +522,7 @@ def main():
     ap.add_argument("--max-eval", type=int, default=None, help="debug: cap sentences per evaluation set")
     args = ap.parse_args()
     if args.methods is None:
-        args.methods = METHODS if args.phase == "all" else CP2_METHODS
+        args.methods = METHODS if args.phase == "all" else PRETUNED_METHODS
     if args.settings is None and args.phase == "final":
         args.settings = ["zs"]
 

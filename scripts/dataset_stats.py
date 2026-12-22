@@ -1,6 +1,6 @@
-"""Basic dataset statistics for the Checkpoint 1 memo.
+"""Dataset statistics for both corpora.
 
-Writes results/checkpoint1/dataset_stats.json and dataset_stats.md with, per language/split:
+Writes results/dataset/dataset_stats.json and dataset_stats.md with, per language/split:
 sentence and word counts, entity counts before and after label mapping, XLM-R sub-word
 fertility and truncation at max_length, and lexical overlap of Swahili entities with English train.
 
@@ -21,7 +21,7 @@ from transformers import AutoTokenizer
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from frozenweights.data import ENTITY_TYPES, REPO_ROOT, SPLITS, load_split  # noqa: E402
 
-OUT_DIR = REPO_ROOT / "results" / "checkpoint1"
+OUT_DIR = REPO_ROOT / "results" / "dataset"
 
 
 def entity_spans(tokens, tags):
@@ -68,7 +68,7 @@ def split_stats(rows, tokenizer, max_length):
 
 
 def to_markdown(stats, overlap, max_length):
-    """Format the statistics as the Markdown table used in the Checkpoint 1 memo."""
+    """Format the statistics as a Markdown table."""
     lines = ["| Lang | Split | Sent. | Words | Words/sent | PER | ORG | LOC | Dropped (MISC/DATE) | Sub-words/word | p95 sub-words/sent | Truncated @%d |" % max_length,
              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for lang, splits in stats.items():

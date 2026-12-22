@@ -1,4 +1,4 @@
-"""Tests for the Checkpoint 3 additions: few-shot training data, run naming, new methods, parameter counting.
+"""Tests for the experiment pipeline: few-shot training data, run naming, QLoRA/adapters setup, parameter counting.
 
 Run with:  pytest tests/   (data tests need `python scripts/download_data.py` first; the adapters test
 downloads XLM-R once; the QLoRA test only runs on a CUDA machine)
@@ -46,7 +46,7 @@ def test_fewshot_100_rows_are_inside_the_1000_rows():
         assert small <= large
 
 
-def test_run_names_keep_checkpoint2_zero_shot_names():
+def test_run_names_and_globs_keep_settings_apart():
     r = load_runner()
     assert r.final_name("lora", 1) == "lora_seed1"
     assert r.final_name("lora", 2, "fs100") == "lora_fs100_seed2"

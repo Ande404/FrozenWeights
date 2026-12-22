@@ -1,4 +1,4 @@
-"""Checkpoint 3 analysis: significance tests, error analysis and figures from a results folder.
+"""Main-study analysis: significance tests, error analysis and figures from a results folder.
 
 Reads the per-run JSON files and Swahili test predictions written by run_experiments.py and writes,
 into <results-dir>/analysis/:
@@ -11,7 +11,7 @@ into <results-dir>/analysis/:
   name_recall.csv          PER recall on Swahili names seen / partly seen / unseen as PER in English training
   fig_f1_vs_swahili_data.png, fig_f1_vs_cost.png
 
-Usage:  python scripts/analyze_results.py --results-dir results/checkpoint3
+Usage:  python scripts/analyze_results.py --results-dir results/main_study
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ def overlaps(a, b):
 
 
 def classify_errors(rows):
-    """Each wrong entity gets one kind (as in the Checkpoint 2 memo):
+    """Each wrong entity gets one kind:
     missed = gold entity with no overlapping prediction; spurious = prediction with no overlapping
     gold entity; wrong type = same span, other type; wrong boundary = overlapping span, other edges."""
     kinds = Counter()
@@ -122,7 +122,7 @@ def classify_errors(rows):
 
 
 def org_false_positives(rows):
-    """Why a predicted ORG is wrong (the Checkpoint 1 Table 3 breakdown) and which strings are spurious."""
+    """Why a predicted ORG is wrong (four causes) and which strings are spurious."""
     kinds, strings = Counter(), Counter()
     for r in rows:
         gold, pred = r["g_ents"], set(r["p_ents"])
@@ -254,7 +254,7 @@ def write_csv(path, header, rows):
 def main():
     """Load all 45 final runs and write every analysis table and figure to <results-dir>/analysis/."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results-dir", default="results/checkpoint3")
+    ap.add_argument("--results-dir", default="results/main_study")
     ap.add_argument("--resamples", type=int, default=1000)
     ap.add_argument("--english-train", default="data/processed/en/train.jsonl",
                     help="for the seen/unseen name split (run scripts/download_data.py first)")

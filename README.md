@@ -1,219 +1,182 @@
-# FrozenWeights
+![FrozenWeights: Freeze. Fine-tune. Reimagine.](docs/images/banner.png)
 
-Parameter-efficient fine-tuning (PEFT) for **zero-shot cross-lingual NER**: we train XLM-R on English
-(CoNLL-2003), evaluate it on Swahili (MasakhaNER 2.0), and compare full fine-tuning, head-only training,
-LoRA, QLoRA and bottleneck adapters on both F1 and cost.
+# FrozenWeights: Parameter-Efficient Fine-Tuning for Cross-Lingual NER
 
-Andrew Luwaga · Brindha Sivakumar, Fall 2026.
-Repository: <https://github.com/Ande404/FrozenWeights>
+**Can you adapt a multilingual model to a new language by training under 1% of its weights?**
+This project benchmarks five fine-tuning strategies for XLM-R: full fine-tuning, head-only training, LoRA,
+QLoRA and bottleneck adapters. Each model is trained on English named entity recognition and tested on
+Swahili, a lower-resource language. The study measures accuracy *and* cost across 45 controlled runs.
 
-## Research questions
+[![Tests](https://github.com/Ande404/FrozenWeights/actions/workflows/tests.yml/badge.svg)](https://github.com/Ande404/FrozenWeights/actions/workflows/tests.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![Hugging Face](https://img.shields.io/badge/Transformers%20%C2%B7%20PEFT-FFD21E?logo=huggingface&logoColor=black)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-1. **Performance:** in English→Swahili zero-shot transfer, how close does each PEFT method get to full fine-tuning?
-2. **Cost:** trainable parameters, peak GPU memory, training time and checkpoint size; which method gives the best F1 per unit of cost?
-3. **Target data:** does the ranking change with 100 or 1,000 labelled Swahili sentences mixed into training?
+**Andrew Luwaga · Brindha Sivakumar** · Fall 2026 · 📄 **[Read the full report (PDF)](docs/FrozenWeights_Report.pdf)**
+
+## Highlights
+
+- **Matched full fine-tuning while training 0.95% of the parameters.** With no Swahili training labels, LoRA
+  scored 85.1 F1 against 84.5 for full fine-tuning, a tie within seed-to-seed variation. Each language costs
+  a 10 MB adapter file instead of a 1 GB model copy, about 100× less storage.
+- **Found where the accuracy gap appears.** Once even 100 labelled Swahili sentences are added, full fine-tuning
+  pulls ahead of every PEFT method (+1.4 F1 over LoRA with 1,000 sentences, significant in a paired bootstrap).
+- **Traced the gap to annotation conventions, not language.** Classifying every wrong entity across all 45 runs
+  showed that most zero-shot errors come from English-style labels that the Swahili dataset does not use, such
+  as tagging ministries as organizations. Full fine-tuning unlearns this convention faster.
+- **Showed when QLoRA does not pay off.** 4-bit quantization cut peak training memory by only 2% and made
+  training 43% slower, because most of XLM-R's weights are unquantized embeddings.
+
+![Swahili test F1 as labelled Swahili data is added, and each PEFT method's gap to full fine-tuning](results/main_study/analysis/fig_f1_vs_swahili_data.png)
 
 ## Results
 
-Swahili test F1 (entity-level, strict), mean ± standard deviation over 3 seeds, all runs on one A100:
+Swahili test F1 (entity-level, strict), mean ± standard deviation over 3 seeds, all runs on one A100 GPU:
 
-| Method | Zero-shot | +100 Swahili | +1,000 Swahili | Saved per task |
-|---|---:|---:|---:|---:|
-| Full fine-tuning | 84.50 ± 0.69 | **88.06 ± 0.52** | **92.06 ± 0.15** | 1,058 MB |
-| LoRA | **85.09 ± 0.30** | 86.93 ± 0.03 | 90.71 ± 0.17 | 10.2 MB |
-| QLoRA | 84.39 ± 0.48 | 86.14 ± 0.92 | 90.41 ± 0.30 | 10.2 MB |
-| Adapters | 82.79 ± 0.66 | 85.00 ± 0.19 | 89.58 ± 0.31 | 6.9 MB |
-| Head only | 65.44 ± 0.67 | 69.60 ± 0.83 | 75.32 ± 0.89 | 21 KB |
+| Method | Trainable params | Zero-shot | +100 Swahili | +1,000 Swahili | Stored per language |
+|---|---:|---:|---:|---:|---:|
+| Full fine-tuning | 277.5M (100%) | 84.50 ± 0.69 | **88.06 ± 0.52** | **92.06 ± 0.15** | 1,058 MB |
+| LoRA | 2.66M (0.95%) | **85.09 ± 0.30** | 86.93 ± 0.03 | 90.71 ± 0.17 | 10.2 MB |
+| QLoRA | 2.66M (0.95%) | 84.39 ± 0.48 | 86.14 ± 0.92 | 90.41 ± 0.30 | 10.2 MB |
+| Adapters | 1.79M (0.64%) | 82.79 ± 0.66 | 85.00 ± 0.19 | 89.58 ± 0.31 | 6.9 MB |
+| Head only | 5,383 (0.002%) | 65.44 ± 0.67 | 69.60 ± 0.83 | 75.32 ± 0.89 | 21 KB |
 
-With no Swahili labels, LoRA and QLoRA tie full fine-tuning. With Swahili data, full fine-tuning is
-significantly better than every PEFT method. The final report and slides are not part of this repository; every number
-in them can be rebuilt from the files in `results/checkpoint3/` (see [Where the report's numbers come from](#where-the-reports-numbers-come-from)).
+| Cost per zero-shot run (A100) | Full FT | LoRA | QLoRA | Adapters | Head only |
+|---|---:|---:|---:|---:|---:|
+| Peak training memory | 5.57 GB | 4.16 GB | 4.07 GB | 2.92 GB | 1.27 GB |
+| Training time | 1.4 min | 2.3 min | 3.3 min | 1.9 min | 0.7 min |
 
-## Repository layout
+**Practical takeaway:** with no target-language labels, or when one base model has to serve many languages,
+LoRA gives full fine-tuning accuracy at about 1% of the storage. With labelled target data and a single
+language, full fine-tuning is worth its cost. Labelling 100 target sentences (+3.6 F1 for full fine-tuning)
+helps more than any switch between PEFT methods.
 
-```
-configs/                 one YAML per method: hyperparameters and the chosen learning rate
-data/
-  Data_Access_Instructions.txt   dataset sources, licences and preprocessing
-  raw/                   downloaded CoNLL files                     (git-ignored, created by download_data.py)
-  processed/{en,sw}/     train/dev/test.jsonl in the shared labels  (git-ignored, created by download_data.py)
-  splits/                fixed Swahili few-shot sample indices      (committed)
-docs/checkpoints/        Checkpoint 1 and 3 memos
-notebooks/
-  01_baselines.ipynb                 Checkpoint 1: one method, one seed, run cell by cell (T4)
-  02_checkpoint2_experiments.ipynb   Checkpoint 2: learning-rate search + 3 seeds, zero-shot, 3 methods (T4)
-  03_checkpoint3_experiments.ipynb   final experiments: 5 methods x 3 settings x 3 seeds (A100)
-results/
-  checkpoint1/           dataset statistics; Checkpoint 1 single-seed runs (T4)
-  checkpoint3/           final runs: per-run JSON, Swahili predictions, progress.log, summary tables
-    analysis/            significance tests, error analysis tables and figures
-scripts/
-  download_data.py       fetch and convert both datasets
-  make_fewshot_splits.py write data/splits/*.json
-  dataset_stats.py       dataset statistics table
-  run_experiments.py     experiment runner: smoke / tune / final / table / all (resumable)
-  analyze_results.py     significance tests, error analysis and figures from a results folder
-src/frozenweights/
-  data.py                CoNLL reader, label mapping, few-shot loading, sub-word alignment
-  models.py              build_model(method): shared XLM-R + token-classification head
-  metrics.py             seqeval entity-level P/R/F1 (strict, IOB2), per-type scores, paired bootstrap
-  cost.py                parameter counts, peak memory, timer, checkpoint size
-tests/                   unit tests (pytest tests/)
-outputs/                 model checkpoints                          (git-ignored)
-```
+## Approach
 
-## Reproducing the final results
+Every method starts from the same pretrained [XLM-R base](https://huggingface.co/FacebookAI/xlm-roberta-base)
+encoder and the same token-classification head. The methods differ only in which weights training may update:
 
-Run the steps in this order. Steps 1–3 and 5 work on any machine; step 4 needs a CUDA GPU.
+![What each method trains: yellow blocks are trained, grey blocks are frozen](docs/images/methods.png)
 
-**1. Environment.** Python 3.11 locally, or a Colab GPU runtime.
+- **Data:** trained on English [CoNLL-2003](https://aclanthology.org/W03-0419/) news; tested on Swahili
+  [MasakhaNER 2.0](https://aclanthology.org/2022.emnlp-main.298/). The label spaces are aligned to PER, ORG
+  and LOC.
+- **Settings:** zero-shot (English only), and English plus 100 or 1,000 labelled Swahili sentences.
+- **Protocol:** hyperparameters chosen on English dev only, so the Swahili test set is never used for
+  selection. Scoring uses strict entity-level F1 (seqeval). Results are reported as the mean of 3 seeds,
+  differences are checked with a paired bootstrap, and memory, time and storage are logged for every run.
+
+## What the error analysis found
+
+Overall F1 hides *why* methods differ, so every wrong entity in all 45 prediction files was classified as
+missed, spurious, wrong type or wrong boundary.
+
+1. **The biggest zero-shot problem is over-labelling.** Spurious entities are 43% of full fine-tuning's
+   zero-shot errors. Adding 1,000 Swahili sentences halves the total number of errors (855 → 422 per run),
+   and spurious entities fall the most (−66%).
+2. **Most false entities follow an English labelling rule.** CoNLL-2003 labels bodies such as *the Health
+   Ministry* as organizations, but MasakhaNER labels their Swahili equivalents as ordinary words: *Wizara*
+   (Ministry) is `O` in all 70 of its training uses. Zero-shot models follow the English rule. A few Swahili
+   examples teach the new one, and full fine-tuning learns it about twice as fast as LoRA (−42% vs −22% of
+   these errors with 100 sentences). The PEFT gap therefore reflects how quickly each method relearns a
+   labelling rule, not a weaker grasp of Swahili.
+3. **Adapters split Swahili organization names.** Many Swahili names join words with a lowercase connector,
+   as in *Umoja wa Mataifa* (United Nations). Zero-shot adapters often stop at *wa*. They label this name
+   correctly 40 times out of 108, against 101 for full fine-tuning.
+4. **No sign of bias toward names seen in English.** Zero-shot person-name recall is about 93% whether or not
+   the name appears in the English training data.
+
+## Engineering
+
+- **One-command, resumable pipeline.** `run_experiments.py --phase all` runs the smoke tests, learning-rate
+  search, all 45 runs and the summary tables. It skips completed runs, so a dropped Colab session costs nothing.
+- **Reproducible analysis.** Every run writes a JSON record (config, metrics, cost, library versions) and its
+  predictions. `analyze_results.py` rebuilds every table and figure from those files in about 10 seconds on a
+  CPU, with byte-identical output.
+- **Cost instrumentation.** Peak GPU memory, training time, trainable parameters (counting packed 4-bit weights
+  at their logical size) and the size of the weights stored per task.
+- **Controlled comparisons.** Fixed, nested few-shot samples (the 100 sentences sit inside the 1,000), shared
+  hyperparameters across methods, and ties called when a difference is smaller than the seed variance.
+- **Unit tests** for IOB conversion, label mapping, sub-word alignment, strict scoring, the bootstrap, few-shot
+  sampling and per-method parameter counts, run on every push by GitHub Actions.
+
+## Quickstart
+
+Reproduce every table and figure from the committed results. This needs no GPU:
 
 ```bash
-python3.11 -m venv .venv && source .venv/bin/activate      # local only; skip on Colab
+git clone https://github.com/Ande404/FrozenWeights.git && cd FrozenWeights
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-`requirements.txt` pins the libraries that decide the results: `transformers` 4.57.6, `peft` 0.21.2,
-`adapters` 1.3.0 and `seqeval` 1.2.2. The final runs used Colab's preinstalled PyTorch 2.14.1 with CUDA 13.0;
-every run file records its `torch` and `transformers` versions under `versions`. QLoRA needs `bitsandbytes`, which
-only installs on Linux with CUDA.
-
-**2. Data.** Downloads about 6 MB and writes `data/raw/` and `data/processed/`. See
-`data/Data_Access_Instructions.txt` for sources and licences.
-
-```bash
-python scripts/download_data.py
-python scripts/make_fewshot_splits.py    # optional: rewrites the committed data/splits/ files identically
-python scripts/dataset_stats.py          # optional: results/checkpoint1/dataset_stats.{json,md}
-```
-
-**3. Tests.**
-
-```bash
+python scripts/download_data.py          # ~6 MB: CoNLL-2003 and MasakhaNER 2.0 Swahili
+python scripts/analyze_results.py        # rebuilds results/main_study/analysis/
 python -m pytest tests/ -q
 ```
 
-Without a CUDA GPU, 13 tests pass and the QLoRA test is skipped.
-
-**4. Experiments (GPU).** On Colab, open `notebooks/03_checkpoint3_experiments.ipynb`, choose an A100 runtime,
-and run cells 1 and 2. Cell 1 mounts Google Drive, clones this repository and installs the requirements. Cell 2
-runs the command below, writing results to `MyDrive/FrozenWeights/` so a disconnect loses nothing. Cell 5 zips the
-results for download; unzip them into `results/checkpoint3/`. Without the notebook, run from the repo root:
+To re-train all 45 models (about 3 hours on an A100), open
+[`notebooks/02_run_full_study.ipynb`](notebooks/02_run_full_study.ipynb) in Colab, or run:
 
 ```bash
-python scripts/run_experiments.py --phase all --results-dir results/checkpoint3
+python scripts/run_experiments.py --phase all --results-dir results/new_runs
 ```
 
-`--phase all` does four things:
-1. a smoke test of QLoRA and adapters on 500 English sentences;
-2. a learning-rate search for QLoRA and adapters on English dev (seed 1, grid 1e-4, 5e-4, 1e-3);
-3. the 45 final runs: 5 methods × 3 settings (zero-shot, +100, +1,000 Swahili sentences) × seeds 1, 2, 3;
-4. the summary tables `summary_all_settings.csv` and `summary_zero_shot.csv`.
+[`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) covers the environment, protocol, outputs and hardware
+in detail. The [full report](docs/FrozenWeights_Report.pdf) gives the complete method, every table and the
+related work.
 
-Full fine-tuning, head-only and LoRA keep the learning rates chosen at Checkpoint 2. The whole pipeline took
-about 3 hours on an A100 (`results/checkpoint3/progress.log`). It skips runs whose result file already exists,
-so after a disconnect you re-run the same command. The runner refuses to train without a CUDA GPU, because the
-cost numbers would be meaningless.
+## Project structure
 
-**5. Analysis.** Needs only the result files (and `data/processed/en/train.jsonl` for the name-recall table):
-
-```bash
-python scripts/analyze_results.py --results-dir results/checkpoint3
+```
+src/frozenweights/        library code
+  models.py               build_model(method): XLM-R + head, set up for each fine-tuning method
+  data.py                 CoNLL reading, label alignment, few-shot sampling, sub-word labels
+  metrics.py              strict entity-level P/R/F1 (seqeval) and paired bootstrap
+  cost.py                 parameter counts, peak GPU memory, timing, checkpoint size
+scripts/
+  download_data.py        fetch and preprocess both datasets
+  run_experiments.py      experiment runner: smoke / tune / final / table / all
+  analyze_results.py      significance tests, error analysis and figures
+  make_fewshot_splits.py  fixed Swahili few-shot samples
+  dataset_stats.py        dataset statistics
+configs/                  one YAML per method: hyperparameters and chosen learning rate
+notebooks/
+  01_walkthrough_single_run.ipynb   train and evaluate one model step by step
+  02_run_full_study.ipynb           run the whole study on Colab
+  archive/                          pilot study on a T4
+results/
+  main_study/             45 final runs + learning-rate search: per-run JSON, predictions, summary tables
+    analysis/             bootstrap, error analysis, per-type scores, figures
+  pilot_t4/               pilot runs on a T4 (kept separate from the main results)
+  dataset/                dataset statistics
+data/                     download instructions, licences and fixed few-shot splits
+docs/
+  FrozenWeights_Report.pdf   full report: method, results, error analysis, related work
+  REPRODUCIBILITY.md         environment, protocol, outputs, hardware
+  images/                    banner and methods diagram
+  milestone_reports/         earlier progress reports
+tests/                    unit tests
+LICENSE                   MIT
 ```
 
-This writes every table and figure listed below to `results/checkpoint3/analysis/`. It is deterministic: re-running
-it reproduces the committed files exactly.
+## Limitations and next steps
 
-### Hardware
+- **Scope.** One source and one target language, one model size, and three seeds. The findings about QLoRA in
+  particular are specific to a base-size model, where embeddings dominate the parameter count.
+- **Annotation mismatch.** Part of the zero-shot gap measures the difference between two datasets' labelling
+  guidelines, not cross-lingual ability alone.
+- **Name-origin check.** "Seen in English training data" stands in for "foreign vs. local name"; a proper check
+  needs Swahili speakers to label name origin.
+- **Next:** other MasakhaNER languages (including related African source languages), XLM-R large, where QLoRA
+  may pay off, and sweeps of LoRA rank and adapter size.
 
-All reported runs used one NVIDIA A100 on Colab Pro, so time and memory are comparable across methods.
-Checkpoints 1 and 2 used a T4; those numbers are kept separate and are not mixed with the final results.
-Peak training memory was at most 5.6 GB (full fine-tuning), so the final runs also fit on smaller GPUs,
-but their training times would differ.
+## Acknowledgements
 
-### Model checkpoints
+Datasets: CoNLL-2003 (Tjong Kim Sang and De Meulder, 2003) and MasakhaNER 2.0 (Adelani et al., 2022). Model:
+XLM-R (Conneau et al., 2020). Libraries: Hugging Face Transformers, PEFT, AdapterHub, bitsandbytes and seqeval.
+Dataset licences and sources are listed in [`data/README.md`](data/README.md).
 
-Trained weights are not included (a single fully fine-tuned model is about 1 GB). Every reported number is
-computed from the result files, which are included. The runner saves each run's trainable weights to
-`outputs/<run>/trainable.safetensors`. It deletes full fine-tuning weights (about 1 GB each) and tuning-run
-weights after evaluation, so re-running step 4 is the way to regenerate a model. The pretrained
-`xlm-roberta-base` is downloaded from the Hugging Face Hub on first use.
+## License
 
-### What each run writes
-
-- `<run>.json`: configuration, learning rate, setting, the best English-dev epoch, metrics on English dev,
-  English test and Swahili test (overall and per type), cost (trainable/total parameters, peak GPU memory,
-  weight footprint, training time, saved-weights size, GPU name) and library versions.
-- `<run>_sw_test_predictions.jsonl`: Swahili test words with gold and predicted tags, one sentence per line.
-
-Run names are `<method>_seed<N>` (zero-shot), `<method>_<setting>_seed<N>` (`fs100`, `fs1000`) and
-`tune_<method>_lr<LR>_seed1`. The results folder also holds `progress.log` and `chosen_lrs.json`.
-
-### Where the report's numbers come from
-
-| Report | File (under `results/`) |
-|---|---|
-| Table 1: dataset statistics | `checkpoint1/dataset_stats.md` |
-| Table 2: learning-rate search | `checkpoint3/chosen_lrs.json` and `checkpoint3/tune_*.json` (QLoRA, adapters); full fine-tuning, head only and LoRA were tuned at Checkpoint 2 on a T4 |
-| Table 3: Swahili F1 by method and setting | `checkpoint3/summary_all_settings.csv` |
-| Table 4: paired bootstrap | `checkpoint3/analysis/bootstrap.csv` |
-| Table 5 and Section 6.4: cost, QLoRA ablation | `checkpoint3/summary_all_settings.csv` (trainable params, peak GB, weights GB, minutes, checkpoint MB) |
-| Table 6: error kinds | `checkpoint3/analysis/error_kinds.csv` |
-| Table 7: wrong ORG predictions | `checkpoint3/analysis/org_false_positives.csv`, `spurious_org_strings.csv` |
-| Table 8: example errors | `checkpoint3/*_seed1_sw_test_predictions.jsonl` (examples chosen by hand) |
-| Table 9: person-name recall | `checkpoint3/analysis/name_recall.csv` |
-| Table A1: per-type scores | `checkpoint3/analysis/per_type.csv` |
-| Figure 2: F1 vs Swahili data | `checkpoint3/analysis/fig_f1_vs_swahili_data.png` |
-| Figure 3: F1 vs cost | `checkpoint3/analysis/fig_f1_vs_cost.png` |
-
-## Methods
-
-Every method starts from the same pretrained **XLM-R base** encoder (about 277M parameters) with the same linear
-token-classification head, which maps each word's vector to one of 7 tags (O, B/I-PER, B/I-ORG, B/I-LOC).
-The methods differ only in **which weights training may update**, and that difference is what we measure.
-
-| `method` | What is trained | Trainable params | Saved per task | Learning rate | Role in the study |
-|---|---|---:|---:|---:|---|
-| `full_ft` | All XLM-R weights + head | 277.5M (100%) | 1,058 MB | 5e-5 | **Upper baseline.** Usually the most accurate, but every language needs its own full model copy. |
-| `head_only` | Only the head; XLM-R frozen | 5,383 (0.002%) | 21 KB | 1e-2 | **Lower baseline.** Shows how much NER information the frozen pretrained vectors already carry. |
-| `lora` | Low-rank updates (r=16, alpha=32) on the attention and feed-forward projections, + head | 2.66M (0.95%) | 10.2 MB | 5e-4 | **Main PEFT method.** Does training about 1% of the parameters get close to `full_ft`? |
-| `qlora` | The same LoRA on an encoder whose linear layers are stored in 4-bit NF4; head in full precision | 2.66M (0.95%) | 10.2 MB | 5e-4 | Does 4-bit storage save memory without hurting F1? CUDA only. Embeddings (about 190M of the 278M weights) are not linear layers and stay unquantized. |
-| `adapters` | Two bottleneck adapters per layer (768→48→768, Houlsby layout, AdapterHub `DoubleSeqBnConfig`), + head | 1.79M (0.64%) | 6.9 MB | 1e-3 | The classic PEFT alternative to LoRA (Houlsby et al., 2019). |
-
-LoRA in one line: for a frozen weight matrix *W* it learns two thin matrices *B* (d × r) and *A* (r × d), so the
-layer computes with *W + B·A*. Only *A* and *B* (and the head) are trained and saved; *W* never changes.
-
-Prompt tuning was planned in the proposal as an optional sixth method. It was dropped because it is known to be
-weak on base-size models and token-level tasks, and the compute went to three seeds of the other five methods.
-
-Each method's hyperparameters are in `configs/<method>.yaml`. All methods share 3 epochs, batch size 32,
-warmup ratio 0.1, weight decay 0.01 (0 for head only), maximum length 256 sub-words and fp16 on the GPU; only the learning rate
-(chosen on English dev) and the method-specific settings differ. Each config lists its search grid.
-
-## Protocol
-
-- Model selection (learning rate and epoch) uses **English dev** only. No Swahili labels are used beyond the
-  stated few-shot budget.
-- Settings: `zs` = English train only; `fs100` / `fs1000` = English train plus the fixed sample of 100 or 1,000
-  Swahili training sentences whose seed equals the training seed (`data/splits/`). The 100 are a subset of the 1,000.
-- Each run scores the Swahili test set once. The primary metric is entity-level micro F1 (seqeval, strict mode,
-  IOB2): an entity counts only if both its span and its type are exact. Precision, recall and per-type F1 are
-  reported alongside it.
-- Three seeds per configuration, reported as mean ± sample standard deviation. Key comparisons use a paired
-  bootstrap over test sentences (1,000 resamples, seeds pooled).
-- Cost per run: trainable parameters, peak GPU memory, wall-clock training time and the size of the saved
-  trainable weights.
-
-## Data
-
-| | Source | Train | Dev | Test | Licence |
-|---|---|---:|---:|---:|---|
-| English | CoNLL-2003 | 14,041 | 3,250 | 3,453 | Reuters text: research use only |
-| Swahili | MasakhaNER 2.0 `swa` | 6,593 | 942 | 1,883 | CC BY-NC 4.0 |
-
-The Hugging Face repositories for both datasets (`eriktks/conll2003`, `masakhane/masakhaner2`) are loading
-scripts, which recent `datasets` releases no longer run. `download_data.py` downloads the same raw files those
-scripts use and checks the sentence counts. The datasets are not redistributed here.
-
-**Shared label space.** CoNLL-2003 has PER/ORG/LOC/MISC and MasakhaNER has PER/ORG/LOC/DATE. We train and evaluate
-on **PER, ORG, LOC** and map MISC and DATE to `O`. Each processed row keeps the original tags as `orig_tags`.
+The code is released under the [MIT License](LICENSE). The datasets are not covered by it and keep their own
+licences (CC BY-NC 4.0 for MasakhaNER 2.0; research use only for the CoNLL-2003 Reuters text).
